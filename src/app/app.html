@@ -1,0 +1,17 @@
+<!--
+  The app shell. Whatever you put here renders on EVERY page, because this
+  component sits above the router. Nav bars and footers go here; page content
+  does not.
+-->
+<header class="app-header">
+  <h1>Watchlist</h1>
+</header>
+
+<main class="app-main">
+  <!--
+    <router-outlet /> is the hole Angular drops the current page into, based on
+    the URL. Which component goes in which hole is decided by `app.routes.ts` —
+    that array is empty right now, which is exactly why nothing appears below.
+  -->
+  <router-outlet />
+</main>

@@ -1,0 +1,19 @@
+/*
+  Styles in a component's .scss file are scoped to that component by default:
+  Angular rewrites these selectors so they cannot leak out and hit elements in
+  other components. That is why `h1` here is safe and won't restyle the whole app.
+*/
+.app-header {
+  padding: 1rem 1.5rem;
+  border-bottom: 1px solid var(--border);
+
+  h1 {
+    margin: 0;
+    font-size: 1.25rem;
+    letter-spacing: -0.01em;
+  }
+}
+
+.app-main {
+  padding: 1.5rem;
+}
