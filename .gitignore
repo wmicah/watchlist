@@ -49,3 +49,7 @@ Thumbs.db
 
 # Vercel
 .vercel
+
+# Generated from .env by scripts/generate-env.mjs -- edit .env instead
+/src/environments/environment.ts
+/src/environments/environment.development.ts

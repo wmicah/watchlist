@@ -26,25 +26,32 @@ Other commands:
 
 ---
 
-## Before it will connect to anything
+## Configuration
 
-Both files below start with empty strings. Fill them in:
+Copy  to  and fill it in. Values come from the Supabase
+dashboard under **Project Settings -> Data API**.
 
-- `src/environments/environment.development.ts` — used by `npm start`
-- `src/environments/environment.ts` — used by `npm run build`
+\
+Angular cannot read  at runtime -- it compiles to static files with no
+server behind them, so config has to be baked in at build time.
+ does that, writing  from
+your . It runs automatically before , , and  via
+npm's  hooks, so you never invoke it by hand.
 
-Get the values from your Supabase dashboard → **Project Settings → Data API**:
+Those generated files are gitignored.  is too. Only  is
+committed.
 
-- `supabaseUrl` → the Project URL
-- `supabaseAnonKey` → the `anon` / `publishable` key
+**On Vercel** there is no  file, so set the same two variables under
+Project Settings -> Environment Variables. The script prefers real environment
+variables over the file, so the identical code path works in both places.
 
-The anon key is **safe to commit**. It is designed to be shipped to browsers.
-What actually protects your data is Row Level Security (RLS) policies on the
-tables — not secrecy of this key. If RLS is off, the anon key is a skeleton key
-to your whole database, so RLS goes on before any real data does.
+### Which keys are safe where
 
-The `service_role` key is the opposite: it bypasses RLS entirely. It must never
-appear anywhere in `src/`.
+| Key | Safe in ? | Shipped to the browser? |
+| --- | --- | --- |
+|  | yes | yes -- public by design, RLS is the real protection |
+|  | yes | **no** -- the generator ignores it; it belongs in an Edge Function |
+|  key | **never** | never -- it bypasses RLS entirely |
 
 ---
 
