@@ -83,25 +83,27 @@ signed-in user, since it is a shared cache with nothing private in it.
 
 ## Metadata sources
 
-Anime is the primary use case, so **AniList** is the primary source. TMDB covers
-Western TV and movies later.
+Anime is the primary use case, so **AniList** is the primary source. **TVmaze**
+covers Western TV. **TMDB** is movies only, and comes last.
 
-| | AniList | TMDB |
-| --- | --- | --- |
-| Covers | anime (`kind = 'anime'`) | Western TV + movies |
-| API key | **none** | required |
-| Callable from the browser | yes — `Access-Control-Allow-Origin: *` | no — needs a proxy |
-| Rate limit | 30/min, per end-user IP | per key |
-| Images | full URLs | partial paths, need a prefix |
+| | AniList | TVmaze | TMDB |
+| --- | --- | --- | --- |
+| Covers | anime | Western TV | movies |
+| API key | **none** | **none** | required |
+| Browser-callable | yes, CORS `*` | yes, CORS `*` | no — needs a proxy |
+| Rate limit | 30/min per IP | ~20 per 10s per IP | per key |
+| Images | full URLs | full URLs | partial paths |
+| Protocol | GraphQL | REST | REST |
 
-Because AniList needs no key and sends permissive CORS headers, Angular calls
-`https://graphql.anilist.co` directly. There is no Edge Function and no secret
-to protect for anime. The rate limit applies per visitor's IP rather than to one
-shared server address, which for a personal app means it effectively never
-triggers.
+The first two need no key and send permissive CORS headers, so Angular calls
+`https://graphql.anilist.co` and `https://api.tvmaze.com` **directly** — no Edge
+Function, no secret, nothing server-side. Their rate limits apply per visitor's
+IP rather than to one shared server address, so for a personal app they
+effectively never trigger.
 
-TMDB is the opposite on every row of that table, which is why it comes second
-and why it needs a Supabase Edge Function to hold the key server-side.
+TMDB is the opposite on every row, which is why it is last. Its key must live in
+a Supabase Edge Function. Its signup form also demands an application URL, so
+get it *after* the first Vercel deploy, when you have one to give it.
 
 Anime episode numbering is usually absolute — "episode 47", not "season 3
 episode 11" — and split cours are frequently separate AniList entries. So

@@ -23,10 +23,12 @@
 create table public.titles (
   id            uuid primary key default gen_random_uuid(),
 
-  -- WHICH API this row came from. Not hardcoded to one provider, because anime
-  -- comes from AniList (better season/episode data, no API key, browser-callable)
-  -- while Western TV and movies come from TMDB.
-  source        text not null check (source in ('anilist', 'tmdb')),
+  -- WHICH API this row came from. Not hardcoded to one provider:
+  --   anilist - anime. No key, browser-callable, best season/episode data.
+  --   tvmaze  - Western TV. No key, browser-callable, full episode lists.
+  --   tmdb    - movies. Needs a key and therefore an Edge Function, so it is
+  --             last. Listed here now so adding it later is not a migration.
+  source        text not null check (source in ('anilist', 'tvmaze', 'tmdb')),
 
   -- That API's own numeric id for the show.
   source_id     integer not null,
@@ -77,7 +79,13 @@ create table public.titles (
   --
   -- `kind` is in here because TMDB numbers movies and TV shows in separate
   -- sequences: TMDB movie 1399 and TMDB tv 1399 are different things. AniList
-  -- ids are already unique on their own, so including kind costs nothing there.
+  -- and TVmaze ids are already unique on their own, so including kind costs
+  -- nothing there.
+  --
+  -- Note this permits the same show twice under two sources -- a series could
+  -- exist as both an anilist and a tvmaze row. That is acceptable: you pick one
+  -- when you add it, and de-duplicating across providers by title is a guessing
+  -- game not worth playing.
   unique (source, kind, source_id)
 );
 
