@@ -4,52 +4,86 @@
 -- Run this in Supabase: SQL Editor -> New query -> paste -> Run.
 --
 -- Three tables:
---   titles        - cached TMDB metadata. Shared, not owned by anyone.
+--   titles        - cached metadata from AniList or TMDB. Shared, unowned.
 --   services      - where you watch things. Yours. Grows as you type new ones.
 --   watch_entries - your progress on a title. Yours. This is the important one.
 -- =============================================================================
 
 
 -- -----------------------------------------------------------------------------
--- titles: a cached copy of what TMDB knows about a show or movie.
+-- titles: a cached copy of what an external API knows about a show.
 --
 -- Deliberately has NO user_id. One row per show, for everybody. When you later
--- add a friend, you both point at this same row instead of storing the poster
--- URL twice.
+-- add a friend, you both point at this same row instead of storing the cover
+-- image twice.
 --
--- This table gets overwritten whenever we re-sync from TMDB. That is exactly
--- why your progress does not live here.
+-- This table gets overwritten whenever we re-sync from the source API. That is
+-- exactly why your progress does not live here.
 -- -----------------------------------------------------------------------------
 create table public.titles (
-  id                uuid primary key default gen_random_uuid(),
+  id            uuid primary key default gen_random_uuid(),
 
-  -- TMDB's own id. Not unique on its own: TMDB numbers movies and TV shows in
-  -- separate sequences, so movie 1399 and tv 1399 are different things. The
-  -- unique constraint at the bottom covers the pair.
-  tmdb_id           integer not null,
-  media_type        text    not null check (media_type in ('tv', 'movie')),
+  -- WHICH API this row came from. Not hardcoded to one provider, because anime
+  -- comes from AniList (better season/episode data, no API key, browser-callable)
+  -- while Western TV and movies come from TMDB.
+  source        text not null check (source in ('anilist', 'tmdb')),
 
-  name              text    not null,
-  overview          text,
+  -- That API's own numeric id for the show.
+  source_id     integer not null,
 
-  -- TMDB returns partial paths like '/abc123.jpg', not full URLs. You prepend
-  -- the image base URL in the app. Storing just the path keeps you free to
-  -- change image size (w500, original, ...) later without touching the database.
-  poster_path       text,
-  backdrop_path     text,
+  -- What you would call it. `format` below holds the finer detail.
+  kind          text not null check (kind in ('anime', 'tv', 'movie')),
 
-  release_date      date,
-  number_of_seasons integer,
+  -- AniList: TV, TV_SHORT, MOVIE, OVA, ONA, SPECIAL, MUSIC.
+  -- Lets you tell a 12-episode TV series from a one-off OVA, which matters when
+  -- deciding whether "season" means anything for this title.
+  format        text,
 
-  -- When we last pulled this from TMDB, so a refresh can find stale rows.
-  synced_at         timestamptz not null default now(),
+  -- Display title. For anime this is usually the romaji name.
+  title         text not null,
 
-  unique (tmdb_id, media_type)
+  -- Anime is known by several names and you will want to search all of them.
+  -- AniList returns romaji, english, and native separately; TMDB fills only
+  -- title_english (if anything). Both nullable -- plenty of shows lack one.
+  title_english text,
+  title_native  text,
+
+  overview      text,
+
+  -- FULL URLs, not partial paths.
+  --
+  -- TMDB returns fragments like '/abc.jpg' that you prefix with an image base
+  -- URL; AniList returns complete URLs. Storing the finished URL means the app
+  -- never has to ask "which source was this, and what prefix does it need?".
+  -- The sync code resolves that once, at write time.
+  poster_url    text,
+  banner_url    text,
+
+  -- Total episodes across the whole title. AniList gives this directly and it
+  -- is the number you actually want for anime. Null for movies, and null for
+  -- currently-airing shows where nobody knows the final count yet.
+  episode_count integer check (episode_count > 0),
+
+  -- Only meaningful for TMDB-style shows that are genuinely organised into
+  -- seasons. Anime usually leaves this null -- see the note on watch_entries.
+  season_count  integer check (season_count > 0),
+
+  release_date  date,
+
+  -- When we last pulled this from the source, so a refresh can find stale rows.
+  synced_at     timestamptz not null default now(),
+
+  -- One row per show per source.
+  --
+  -- `kind` is in here because TMDB numbers movies and TV shows in separate
+  -- sequences: TMDB movie 1399 and TMDB tv 1399 are different things. AniList
+  -- ids are already unique on their own, so including kind costs nothing there.
+  unique (source, kind, source_id)
 );
 
 
 -- -----------------------------------------------------------------------------
--- services: Netflix, Hulu, or some random site you found.
+-- services: Crunchyroll, Netflix, or some random site you found.
 --
 -- Nothing is pre-seeded. You type a name and optionally a URL once, and from
 -- then on it is in your dropdown. base_url is the site's home page; the link
@@ -65,9 +99,9 @@ create table public.services (
   created_at timestamptz not null default now()
 );
 
--- Stops you ending up with 'Netflix', 'netflix', and 'NETFLIX' as three
--- separate dropdown entries. lower() in the index means the uniqueness check
--- ignores capitalisation, while the name column keeps whatever you typed.
+-- Stops you ending up with 'Crunchyroll', 'crunchyroll', and 'CrunchyRoll' as
+-- three separate dropdown entries. lower() in the index means the uniqueness
+-- check ignores capitalisation, while the name column keeps whatever you typed.
 create unique index services_user_name_key
   on public.services (user_id, lower(name));
 
@@ -96,7 +130,12 @@ create table public.watch_entries (
   status           text not null default 'watching'
                    check (status in ('watching', 'completed', 'plan_to_watch', 'on_hold', 'dropped')),
 
-  -- Where you left off. Null season/episode for movies.
+  -- Where you left off.
+  --
+  -- `season` is nullable ON PURPOSE. Anime is normally numbered absolutely --
+  -- "episode 47", not "season 3 episode 11" -- and split cours are often listed
+  -- as separate titles entirely. So for anime you leave season null and just
+  -- use episode. For a TMDB show organised into real seasons, fill both.
   season           integer check (season  >= 0),
   episode          integer check (episode >= 0),
 
@@ -105,7 +144,8 @@ create table public.watch_entries (
   -- gives you, and it is trivial to format as 12:34 in the UI.
   position_seconds integer not null default 0 check (position_seconds >= 0),
 
-  -- Total length, so you can render a progress bar without another TMDB call.
+  -- Length of the episode you are on, so you can render a progress bar without
+  -- another API call.
   runtime_seconds  integer check (runtime_seconds > 0),
 
   rating           smallint check (rating between 1 and 10),

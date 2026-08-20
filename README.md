@@ -66,8 +66,9 @@ Editor → New query → paste the file → Run.
 
 Three tables:
 
-- **`titles`** — cached TMDB metadata. Shared, no `user_id`. Gets overwritten on
-  every re-sync, which is precisely why your progress does not live here.
+- **`titles`** — cached metadata from AniList or TMDB, tagged with `source` and
+  `source_id`. Shared, no `user_id`. Gets overwritten on every re-sync, which is
+  precisely why your progress does not live here.
 - **`services`** — where you watch things. Yours. Starts empty and grows as you
   type new ones, so a random streaming site is a first-class citizen alongside
   Netflix.
@@ -77,6 +78,35 @@ Three tables:
 Row Level Security is enabled on all three. `services` and `watch_entries` are
 restricted to `user_id = auth.uid()`. `titles` is readable and insertable by any
 signed-in user, since it is a shared cache with nothing private in it.
+
+---
+
+## Metadata sources
+
+Anime is the primary use case, so **AniList** is the primary source. TMDB covers
+Western TV and movies later.
+
+| | AniList | TMDB |
+| --- | --- | --- |
+| Covers | anime (`kind = 'anime'`) | Western TV + movies |
+| API key | **none** | required |
+| Callable from the browser | yes — `Access-Control-Allow-Origin: *` | no — needs a proxy |
+| Rate limit | 30/min, per end-user IP | per key |
+| Images | full URLs | partial paths, need a prefix |
+
+Because AniList needs no key and sends permissive CORS headers, Angular calls
+`https://graphql.anilist.co` directly. There is no Edge Function and no secret
+to protect for anime. The rate limit applies per visitor's IP rather than to one
+shared server address, which for a personal app means it effectively never
+triggers.
+
+TMDB is the opposite on every row of that table, which is why it comes second
+and why it needs a Supabase Edge Function to hold the key server-side.
+
+Anime episode numbering is usually absolute — "episode 47", not "season 3
+episode 11" — and split cours are frequently separate AniList entries. So
+`watch_entries.season` is nullable: leave it null for anime and use `episode`
+alone.
 
 ---
 
