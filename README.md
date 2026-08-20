@@ -15,43 +15,68 @@ npm install     # once
 npm start       # dev server on http://localhost:4200
 ```
 
-Other commands:
-
 | Command | What it does |
 | --- | --- |
 | `npm start` | Dev server with hot reload |
 | `npm run build` | Production build into `dist/watchlist/browser` |
 | `npm test` | Run unit tests (Vitest) |
+| `npm run generate-env` | Rebuild `src/environments/` from `.env` by hand (rarely needed) |
 | `npx ng generate component features/shows/show-list` | Scaffold a new component |
 
 ---
 
 ## Configuration
 
-Copy  to  and fill it in. Values come from the Supabase
-dashboard under **Project Settings -> Data API**.
+Copy `.env.example` to `.env` and fill it in. Values come from the Supabase
+dashboard under **Project Settings → Data API**.
 
-\
-Angular cannot read  at runtime -- it compiles to static files with no
-server behind them, so config has to be baked in at build time.
- does that, writing  from
-your . It runs automatically before , , and  via
-npm's  hooks, so you never invoke it by hand.
+```
+SUPABASE_URL=https://yourproject.supabase.co
+SUPABASE_ANON_KEY=eyJhbGci...
+```
 
-Those generated files are gitignored.  is too. Only  is
+Angular cannot read `.env` at runtime. It compiles to static files with no
+server behind them, so configuration has to be baked in at *build* time.
+`scripts/generate-env.mjs` does that, writing `src/environments/environment.ts`
+and `environment.development.ts` from your `.env`. It runs automatically before
+`start`, `build`, and `test` via npm's `pre` hooks, so you never invoke it
+by hand.
+
+Those two generated files are gitignored, as is `.env`. Only `.env.example` is
 committed.
 
-**On Vercel** there is no  file, so set the same two variables under
-Project Settings -> Environment Variables. The script prefers real environment
-variables over the file, so the identical code path works in both places.
+**On Vercel** there is no `.env` file, so set the same two variables under
+Project Settings → Environment Variables. The script prefers real environment
+variables over the file, so one code path covers both.
 
-### Which keys are safe where
+### Which key goes where
 
-| Key | Safe in ? | Shipped to the browser? |
+| Key | Belongs in `.env`? | Shipped to the browser? |
 | --- | --- | --- |
-|  | yes | yes -- public by design, RLS is the real protection |
-|  | yes | **no** -- the generator ignores it; it belongs in an Edge Function |
-|  key | **never** | never -- it bypasses RLS entirely |
+| `SUPABASE_ANON_KEY` | yes | yes — public by design; RLS is the real protection |
+| `TMDB_API_KEY` | yes | **no** — the generator ignores it; it belongs in an Edge Function |
+| Supabase `service_role` key | **never** | never — it bypasses RLS entirely |
+
+---
+
+## Database
+
+Schema lives in `supabase/migrations/`. To apply it: Supabase dashboard → SQL
+Editor → New query → paste the file → Run.
+
+Three tables:
+
+- **`titles`** — cached TMDB metadata. Shared, no `user_id`. Gets overwritten on
+  every re-sync, which is precisely why your progress does not live here.
+- **`services`** — where you watch things. Yours. Starts empty and grows as you
+  type new ones, so a random streaming site is a first-class citizen alongside
+  Netflix.
+- **`watch_entries`** — your progress: status, season, episode,
+  `position_seconds`, rating, notes. One row per (user, title).
+
+Row Level Security is enabled on all three. `services` and `watch_entries` are
+restricted to `user_id = auth.uid()`. `titles` is readable and insertable by any
+signed-in user, since it is a shared cache with nothing private in it.
 
 ---
 
@@ -65,13 +90,15 @@ src/
         supabase.ts       # the one Supabase client + reactive session state
       models/             # TypeScript interfaces for DB rows
     features/             # one folder per feature area (shows, tracking, auth)
-    shared/               # dumb reusable components, pipes, directives
+    shared/               # reusable dumb components, pipes, directives
     app.ts                # root component (the shell)
-    app.html              # shell markup — header + <router-outlet />
-    app.routes.ts         # URL → component map (currently empty)
+    app.html              # shell markup - header + <router-outlet />
+    app.routes.ts         # URL to component map (currently empty)
     app.config.ts         # app-wide providers (router, http, etc.)
-  environments/           # per-build config, swapped via angular.json
+  environments/           # GENERATED from .env - do not edit
   styles.scss             # global styles + CSS variables
+scripts/
+  generate-env.mjs        # .env -> src/environments/*.ts
 supabase/
   migrations/             # .sql files defining tables and RLS policies
 ```
@@ -80,26 +107,24 @@ supabase/
 
 ## Deploying to Vercel
 
-`vercel.json` is already configured — build command, output directory, and the
-SPA rewrite that sends every unknown URL to `index.html` so Angular's router
-can handle it (without that, refreshing on `/shows/42` returns a 404).
+`vercel.json` is already configured: build command, output directory, and the
+SPA rewrite that sends every unknown URL to `index.html` so Angular's router can
+handle it. Without that rewrite, refreshing the page on `/shows/42` returns a
+404.
 
 1. Push this repo to GitHub.
 2. Import it at [vercel.com/new](https://vercel.com/new).
-3. Deploy. No extra settings needed.
+3. Add `SUPABASE_URL` and `SUPABASE_ANON_KEY` in Environment Variables.
+4. Deploy.
 
 ---
 
-## Notes / gotchas
+## Notes and gotchas
 
-- **Node version.** Angular 22 needs Node ≥ 24.15 and you're on 24.12, so this
-  is pinned to Angular 21. To upgrade later: update Node, then run
+- **Node version.** Angular 22 needs Node ≥ 24.15 and this machine has 24.12, so
+  the project is pinned to Angular 21. To upgrade later: update Node, then run
   `npx ng update @angular/core @angular/cli`.
-- **OneDrive.** This project lives inside a OneDrive folder. OneDrive tries to
-  sync `node_modules` (tens of thousands of files), which causes slow builds and
-  occasional file-lock errors. If builds start acting strange, right-click the
-  `watchlist` folder → *Always keep on this device* is not the fix — excluding
-  `node_modules` from sync, or moving the project outside OneDrive, is.
-- **TMDB API keys.** Poster art and episode data will come from TMDB. A TMDB key
-  must **not** go in `src/environments/` — anything there ships to the browser.
-  It needs to live in a Supabase Edge Function that the app calls instead.
+- **OneDrive.** This project lives inside a OneDrive folder, which tries to sync
+  `node_modules` — tens of thousands of files. That causes slow builds and
+  occasional file-lock errors. The fix is excluding `node_modules` from sync, or
+  moving the project outside OneDrive.
