@@ -60,9 +60,7 @@
       type="submit", so without this, clicking "Create account" would also fire
       ngSubmit and you would sign in and sign up at the same time.
     -->
-    <button type="button" [disabled]="busy()" (click)="submit('sign-up')">
-      Create account
-    </button>
+    <button type="button" [disabled]="busy()" (click)="submit('sign-up')">Create account</button>
   </div>
 
   <!--

@@ -16,15 +16,19 @@ export const routes: Routes = [
   },
 
   {
-    // The empty path is the root URL. `pathMatch: 'full'` means "only when the
-    // WHOLE url is empty" -- without it, '' matches the start of every route
-    // and redirects everything, including /sign-in, into an infinite loop.
+    // The empty path is the root URL: what you get at http://localhost:4200/
     //
-    // TEMPORARY: this points at sign-in only because there is no home page yet.
-    // When you build the watchlist page, this is the line you change.
+    // This RENDERS a component now instead of redirecting. That is the whole
+    // difference between "the site starts at /sign-in" and "the site starts at
+    // a landing page" -- redirectTo sends the browser somewhere else and
+    // changes the URL, loadComponent draws something here and leaves / alone.
+    //
+    // `pathMatch: 'full'` means "only when the WHOLE url is empty". It matters
+    // most on redirect routes, where a prefix match on '' would catch every URL
+    // and loop forever. Keeping it here is the safe habit.
     path: '',
     pathMatch: 'full',
-    redirectTo: 'sign-in',
+    loadComponent: () => import('./features/landing/landing/landing').then((m) => m.Landing),
   },
 
   {

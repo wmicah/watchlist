@@ -1,0 +1,27 @@
+{
+  // Format every file with Prettier when you hit Ctrl+S.
+  "editor.formatOnSave": true,
+  "editor.defaultFormatter": "esbenp.prettier-vscode",
+
+  // Per-language overrides. These look redundant next to the default above, but
+  // they are not: the Angular Language Service and VS Code's built-in HTML and
+  // TypeScript formatters all register themselves as formatters too, and one of
+  // them can quietly win. Naming Prettier explicitly per language stops that
+  // fight -- which otherwise shows up as "format on save works in .ts but not
+  // .html", with nothing in the UI explaining why.
+  "[html]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
+  "[typescript]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
+  "[javascript]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
+  "[scss]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
+  "[json]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
+  "[jsonc]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
+  "[markdown]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
+
+  // Trim trailing whitespace and guarantee a final newline. Prettier does both
+  // in files it handles; these cover the ones it does not, like .env and .sql.
+  "files.trimTrailingWhitespace": true,
+  "files.insertFinalNewline": true,
+
+  // Never let the editor auto-format .env -- a reformat there could mangle a key.
+  "[dotenv]": { "editor.formatOnSave": false }
+}
