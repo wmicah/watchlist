@@ -50,13 +50,41 @@ export class Supabase {
   /** Convenience flag for `@if (supabase.isSignedIn()) { ... }` in templates. */
   readonly isSignedIn = computed(() => this._session() !== null);
 
+  /**
+   * False until the FIRST session check finishes. Use it in templates to avoid
+   * flashing a "signed out" header for a few milliseconds on every page load:
+   *
+   *   @if (supabase.sessionLoaded()) { ...real UI... }
+   */
+  private readonly _sessionLoaded = signal(false);
+  readonly sessionLoaded = this._sessionLoaded.asReadonly();
+
+  /**
+   * Resolves once the initial session check is done. Route guards MUST await
+   * this before deciding anything.
+   *
+   * Why: getSession() reads localStorage asynchronously, so immediately after a
+   * page refresh `session()` is still null even for a signed-in user. A guard
+   * that checks isSignedIn() without waiting will bounce you to the login page
+   * on every single refresh -- a bug that never reproduces while clicking
+   * around the app, only on reload.
+   *
+   * The promise is created here rather than in the constructor so that
+   * `resolveReady` is assigned before any consumer can reach it. Class field
+   * initialisers run top to bottom, before the constructor body.
+   */
+  private resolveReady!: () => void;
+  readonly ready: Promise<void> = new Promise((resolve) => {
+    this.resolveReady = resolve;
+  });
+
   constructor() {
     // supabase-js persists the session in localStorage, so on a page refresh
-    // there may already be a valid one. `getSession()` is async, so the signal
-    // stays null for a few milliseconds on startup — plan your UI for that
-    // (a "loading" state) rather than assuming signed-out.
+    // there may already be a valid one -- but reading it is asynchronous.
     void this.client.auth.getSession().then(({ data }) => {
       this._session.set(data.session);
+      this._sessionLoaded.set(true);
+      this.resolveReady();
     });
 
     // Fires on sign-in, sign-out, and every silent token refresh. This is what
