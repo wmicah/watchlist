@@ -10,6 +10,26 @@
             <img [src] = "entry.titles.poster_url" alt="" width="80" />
             <h3>{{ entry.titles.title_english ?? entry.titles.title }}</h3>
             <p> Episode {{ entry.episode }} of {{ entry.titles.episode_count }} </p>
+
+            <!--
+              What you need:
+                - a <button>, with type="button" (remember why from sign-in.html:
+                  what does a button default to, and does it matter outside a
+                  <form>?)
+                - an event binding. Round brackets, the event name, and the
+                  method call. Same shape as (click)="signOut()" in app.html.
+                - pass `entry` as the argument, so the method knows which row.
+
+              Once it works, come back and think about:
+                - Should the button be hidden or disabled when the episode
+                  already equals entry.titles.episode_count? What does @if give
+                  you here?
+                - entry.titles.episode_count can be null for a show with no
+                  known total. Does your check still behave sensibly then?
+            -->
+            <button type="button" (click)="episodeUp(entry)">Episode +1</button>
+
+
         </article>
     }
 }
