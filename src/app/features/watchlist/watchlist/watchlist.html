@@ -1,2 +1,15 @@
-
-<p>watchlist works!</p>
+@if (loading()) {
+    <p>Loading...</p>
+} @else if (errorMessage()) {
+    <p class="form-error">{{ errorMessage() }}</p>
+} @else if (entries().length == 0) {
+    <p>Nothing on watchlist yet.</p>
+} @else {
+    @for (entry of entries(); track entry.id) {
+        <article class="entry">
+            <img [src] = "entry.titles.poster_url" alt="" width="80" />
+            <h3>{{ entry.titles.title_english ?? entry.titles.title }}</h3>
+            <p> Episode {{ entry.episode }} of {{ entry.titles.episode_count }} </p>
+        </article>
+    }
+}
