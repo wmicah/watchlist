@@ -89,21 +89,27 @@ covers Western TV. **TMDB** is movies only, and comes last.
 | | AniList | TVmaze | TMDB |
 | --- | --- | --- | --- |
 | Covers | anime | Western TV | movies |
-| API key | **none** | **none** | required |
-| Browser-callable | yes, CORS `*` | yes, CORS `*` | no — needs a proxy |
-| Rate limit | 30/min per IP | ~20 per 10s per IP | per key |
+| API key | **none** | **none** | **required** |
+| CORS | `*` | `*` | `*` |
+| Safe to call from the browser | yes | yes | **no** — would expose the key |
+| Rate limit | 30/min per IP | ~20 per 10s per IP | per key, shared by all users |
 | Images | full URLs | full URLs | partial paths |
 | Protocol | GraphQL | REST | REST |
 
-The first two need no key and send permissive CORS headers, so Angular calls
-`https://graphql.anilist.co` and `https://api.tvmaze.com` **directly** — no Edge
-Function, no secret, nothing server-side. Their rate limits apply per visitor's
-IP rather than to one shared server address, so for a personal app they
-effectively never trigger.
+All three allow browser requests. The difference is the key.
 
-TMDB is the opposite on every row, which is why it is last. Its key must live in
-a Supabase Edge Function. Its signup form also demands an application URL, so
-get it *after* the first Vercel deploy, when you have one to give it.
+AniList and TVmaze need none, so Angular calls `https://graphql.anilist.co` and
+`https://api.tvmaze.com` **directly** — nothing server-side, nothing to leak.
+Their rate limits apply per visitor's IP rather than to one shared address, so
+for a personal app they effectively never trigger.
+
+TMDB technically works from the browser too, but the key would be sitting in the
+JS bundle for anyone to lift, and TMDB's rate limit is per *key* — one abuser
+throttles every user of the app. So it goes behind a Supabase Edge Function,
+with the key set via `npx supabase secrets set TMDB_API_KEY=...`.
+
+TMDB's signup form also demands an application URL, so request the key *after*
+the first Vercel deploy, when you have one to give it.
 
 Anime episode numbering is usually absolute — "episode 47", not "season 3
 episode 11" — and split cours are frequently separate AniList entries. So
