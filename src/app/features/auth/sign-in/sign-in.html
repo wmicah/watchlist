@@ -1,0 +1,75 @@
+<!--
+  [formGroup]="form" connects this <form> element to the FormGroup in the class.
+  The square brackets mean "evaluate this as an expression", not "the literal
+  string 'form'". That distinction is most of Angular template syntax:
+
+    formGroup="form"     passes the STRING "form"
+    [formGroup]="form"   passes the OBJECT this.form
+
+  (ngSubmit) is an EVENT binding -- round brackets always mean "when this
+  happens, run that". ngSubmit fires on button clicks AND on Enter in a text
+  field, which a plain (click) on the button would miss.
+-->
+<form class="sign-in" [formGroup]="form" (ngSubmit)="submit('sign-in')">
+  <h2>Sign in</h2>
+
+  <label class="field">
+    <span>Email</span>
+    <!--
+      formControlName="email" matches the key in fb.nonNullable.group({...}).
+      That string is the entire wiring: Angular now syncs this input's value
+      into form.controls.email and runs its validators on every keystroke.
+      Spell it wrong and you get a runtime error naming the missing control.
+    -->
+    <input formControlName="email" type="email" autocomplete="email" />
+  </label>
+
+  <!--
+    @if is Angular's built-in control flow (v17+). No *ngIf, no import needed.
+
+    The `touched` check is what stops the form screaming "Email is required" at
+    someone who has not typed anything yet. Show errors after they have
+    interacted, not before.
+  -->
+  @if (form.controls.email.invalid && form.controls.email.touched) {
+    <p class="field-error">Enter a valid email address.</p>
+  }
+
+  <label class="field">
+    <span>Password</span>
+    <input formControlName="password" type="password" autocomplete="current-password" />
+  </label>
+
+  @if (form.controls.password.invalid && form.controls.password.touched) {
+    <p class="field-error">Password must be at least 6 characters.</p>
+  }
+
+  <!--
+    [disabled]="busy()" -- note the parentheses. A signal is a function, so you
+    CALL it to read its value. Writing [disabled]="busy" passes the function
+    itself, which is always truthy, so the button would be permanently disabled.
+    This mistake is easy to make and confusing to debug.
+  -->
+  <div class="actions">
+    <button type="submit" [disabled]="busy()">
+      {{ busy() ? 'Working...' : 'Sign in' }}
+    </button>
+
+    <!--
+      type="button" is REQUIRED here. A <button> inside a <form> defaults to
+      type="submit", so without this, clicking "Create account" would also fire
+      ngSubmit and you would sign in and sign up at the same time.
+    -->
+    <button type="button" [disabled]="busy()" (click)="submit('sign-up')">
+      Create account
+    </button>
+  </div>
+
+  <!--
+    Signals are null-checked like any value. This block only renders once
+    errorMessage() holds something.
+  -->
+  @if (errorMessage()) {
+    <p class="form-error">{{ errorMessage() }}</p>
+  }
+</form>

@@ -5,13 +5,30 @@
 -->
 <header class="app-header">
   <h1>Watchlist</h1>
+
+  <!--
+    Nothing in this component subscribes to anything or refreshes itself. The
+    Supabase service holds a signal, this template reads it, and Angular
+    re-renders exactly this block when it changes. That is the whole benefit of
+    putting session state in a signal instead of passing it around.
+  -->
+  @if (supabase.isSignedIn()) {
+    <div class="account">
+      <!--
+        ?. is optional chaining: user() is User | null, and reading .email off
+        null would crash. With strictTemplates on, Angular will not even let you
+        compile the version without it.
+      -->
+      <span class="email">{{ supabase.user()?.email }}</span>
+      <button type="button" (click)="signOut()">Sign out</button>
+    </div>
+  }
 </header>
 
 <main class="app-main">
   <!--
     <router-outlet /> is the hole Angular drops the current page into, based on
-    the URL. Which component goes in which hole is decided by `app.routes.ts` —
-    that array is empty right now, which is exactly why nothing appears below.
+    the URL. Which component goes in which hole is decided by app.routes.ts.
   -->
   <router-outlet />
 </main>
