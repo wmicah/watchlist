@@ -1,0 +1,32 @@
+<form class="sign-up" [formGroup]="form" (ngSubmit)="submit()">
+    <h2>Sign up</h2>
+
+    <label class="field">
+        <span>Email</span>
+        <input formControlName="email" type="email" autocomplete="email"/>
+    </label>
+
+    @if (form.controls.email.invalid && form.controls.email.touched) {
+        <p class="field-error">Enter a valid email address.</p>
+    }
+
+    <label class="field">
+        <span>Password</span>
+        <input formControlName="password" type="password" autocomplete="new-password" />
+    </label>
+
+    @if (form.controls.password.invalid && form.controls.password.touched) {
+        <p class="field-error">Password must be at least 6 characters</p>
+    }
+
+    <div class="actions">
+        <button type="submit" [disabled]="busy()">
+            {{ busy() ? 'Working...' : 'Sign up' }}
+        </button>
+        <a routerLink="/sign-in" >Sign into account</a>
+    </div>
+
+    @if (errorMessage()) {
+        <p class="form-error">{{ errorMessage() }} </p>
+    }
+</form>

@@ -1,10 +1,13 @@
 import { TestBed } from '@angular/core/testing';
 import { App } from './app';
+import { provideRouter } from '@angular/router';
+import { SignUp } from './features/auth/sign-up/sign-up';
 
 describe('App', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [App],
+      imports: [App, SignUp],
+      providers: [provideRouter([])],
     }).compileComponents();
   });
 

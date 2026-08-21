@@ -14,6 +14,10 @@ export const routes: Routes = [
     // start. Watch the build output: each lazy route becomes its own chunk.
     loadComponent: () => import('./features/auth/sign-in/sign-in').then((m) => m.SignIn),
   },
+  {
+    path: 'sign-up',
+    loadComponent: () => import('./features/auth/sign-up/sign-up').then((m) => m.SignUp)
+  },
 
   {
     // The empty path is the root URL: what you get at http://localhost:4200/
