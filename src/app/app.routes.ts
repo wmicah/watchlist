@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { authGuard } from './core/auth-guard';
 
 export const routes: Routes = [
   {
@@ -33,6 +34,11 @@ export const routes: Routes = [
     path: '',
     pathMatch: 'full',
     loadComponent: () => import('./features/landing/landing/landing').then((m) => m.Landing),
+  },
+  {
+    path: 'watchlist',
+    loadComponent: () => import('./features/watchlist/watchlist/watchlist').then((m) => m.Watchlist),
+    canActivate: [authGuard]
   },
 
   {
