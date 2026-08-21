@@ -42,7 +42,7 @@ export class SignUp {
     }
 
 
-    await this.router.navigateByUrl('/')
+    await this.router.navigateByUrl('/watchlist')
   }
 
 }

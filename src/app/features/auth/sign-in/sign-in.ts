@@ -106,6 +106,6 @@ export class SignIn {
     // No need to store the session anywhere. The Supabase service is subscribed
     // to onAuthStateChange, so supabase.session() has already updated by now and
     // every template reading it has re-rendered. Just leave.
-    await this.router.navigateByUrl('/');
+    await this.router.navigateByUrl('/watchlist');
   }
 }
